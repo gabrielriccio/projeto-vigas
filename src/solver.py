@@ -35,6 +35,7 @@ def calcular_reacoes(viga):
             nomes_reacoes.append(f"M ({apoio.posicao}m)")
 
     #Verifica se a viga é isoestática (3 equações para 3 incógnitas)
+    #Obs: essa é uma condição necessária, porém não suficiente
     if len(A) != 3:
         raise ValueError("A viga não é isoestática. Número de equações diferente de 3.")
 
@@ -69,3 +70,58 @@ def calcular_reacoes(viga):
 
     #Retorna um dicionário com os nomes das reações e seus valores
     return dict(zip(nomes_reacoes, X))
+
+def calcular_esforcos_internos (viga, reacoes, num_pontos = 1000):
+    '''
+    Calcula os esforços internos da Viga (Cortante V, Momento M) e retorna os 
+    arrays V, M e as coordenadas.
+    '''
+
+    #Cria "régua" com 1000 pontos de corte.
+    eixo_x = np.linspace(0, viga.comprimento, num_pontos)
+
+    #Cria arrays preenchidos com zeros e de tamanho = num_pontos
+    cortante = np.zeros(num_pontos)
+    momento = np.zeros(num_pontos)
+
+    #Laços de repetição para calcular os esforços internos
+    for i, x in enumerate(eixo_x):
+        x = eixo_x[i]
+
+        V = 0
+        M = 0 
+
+        #Contribuição dos apoios (reações)
+        for apoio in viga.apoios:
+
+            #Chaves de busca no dicionário de reações
+            nome_vy =  f"Vy ({apoio.posicao}m)"
+            nome_m = f"M ({apoio.posicao}m)"
+
+            if nome_vy in reacoes:
+                if x >= apoio.posicao:
+                    V += reacoes[nome_vy]
+                    M += reacoes[nome_vy] * (x - apoio.posicao)
+            if nome_m in reacoes:
+                if x >= apoio.posicao:
+                    M += reacoes[nome_m]
+
+        #Contribuição das cargas pontuais
+        for carga in viga.cargas_pontuais:
+            if x >= carga.posicao:
+                V += carga.fy
+                M += carga.fy * (x - carga.posicao)
+
+        #Contribuição dos momentos concentrados
+        for momento in viga.momentos_concentrados:
+            if x >= momento.posicao:
+                M += momento.valor
+
+        #Contribuição das cargas distribuídas
+        for carga in viga.cargas_distribuidas:
+            if x >= carga.x_inicio and x <= carga.x_fim:
+                V += carga.qy * (x - carga.x_inicio)
+                M += (carga.qy * (x - carga.x_inicio)) * ((x - carga.x_inicio)/2)
+            elif x >= carga.x_fim:
+                V += carga.resultante
+                M += carga.resultante * (x - carga.posicao_resultante)
