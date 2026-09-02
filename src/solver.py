@@ -125,3 +125,9 @@ def calcular_esforcos_internos (viga, reacoes, num_pontos = 1000):
             elif x >= carga.x_fim:
                 V += carga.resultante
                 M += carga.resultante * (x - carga.posicao_resultante)
+
+        #Armazena os resultados acumulados dentro dos arrays
+        cortante[i] = V
+        momento[i] = M
+
+    return eixo_x, cortante, momento
