@@ -5,7 +5,7 @@ utilizando a biblioteca Matplotlib
 
 import matplotlib.pyplot as plt
 
-def plotar_diagramas(eixo_x, cortante, momento, comprimento_viga):
+def plotar_diagramas(eixo_x, cortante, momento, comprimento_viga, mostrar=True):
     """
     Recebe os vetores de coordenadas e esforços e retorna os gráficos.
     """
@@ -36,4 +36,6 @@ def plotar_diagramas(eixo_x, cortante, momento, comprimento_viga):
 
     #Ajusta o espaçamento entre os gráficos e exibe na tela
     plt.tight_layout()
+    if mostrar:
+        plt.show()
     return fig

@@ -10,34 +10,38 @@ def calcular_reacoes(viga):
     O sistema linear é montado como A * X = B
     """
     A = [] #Matriz de coeficientes
-    nomes_reacoes = [] #Nomes das incógnitas (reações)
+    mapa_incognitas = []
 
     'Montagem da matriz A (cada reação adiciona uma coluna na matriz A)'
 
     for apoio in viga.apoios:
+        apoio.ry = 0.0
+        apoio.rx = 0.0
+        apoio.mz = 0.0
         if apoio.tipo == 'movel':
             #Adiciona uma coluna para a reação Vy
             A.append([0, 1, apoio.posicao]) #Reação vertical
-            nomes_reacoes.append(f"Vy ({apoio.posicao}m)")
+            mapa_incognitas.append((apoio, 'ry'))
         elif apoio.tipo == 'fixo':
             #Adiciona colunas para as reações Vy e Hx
             A.append([1,0,0]) #Reação horizontal
-            nomes_reacoes.append(f"Hx ({apoio.posicao}m)")
+            mapa_incognitas.append((apoio, 'rx'))
             A.append([0, 1, apoio.posicao]) #Reação vertical
-            nomes_reacoes.append(f"Vy ({apoio.posicao}m)")
+            mapa_incognitas.append((apoio, 'ry'))
         elif apoio.tipo == 'engaste':
             #Adiciona colunas para as reações Vy, Hx e M
             A.append([1,0,0]) #Reação horizontal
-            nomes_reacoes.append(f"Hx ({apoio.posicao}m)")
+            mapa_incognitas.append((apoio, 'rx'))
             A.append([0, 1, apoio.posicao]) #Reação vertical
-            nomes_reacoes.append(f"Vy ({apoio.posicao}m)")
+            mapa_incognitas.append((apoio, 'ry'))
             A.append([0, 0, 1]) #Momento
-            nomes_reacoes.append(f"M ({apoio.posicao}m)")
+            mapa_incognitas.append((apoio, 'mz'))
 
     #Verifica se a viga é isoestática (3 equações para 3 incógnitas)
     #Obs: essa é uma condição necessária, porém não suficiente
     if len(A) != 3:
         raise ValueError("A viga não é isoestática. Número de equações diferente de 3.")
+
 
     #Transpõe a matriz A para que cada coluna represente uma incógnita
     A = np.array(A).T
@@ -66,12 +70,15 @@ def calcular_reacoes(viga):
     B = np.array([-soma_fx, -soma_fy, -soma_m])
 
     #Resolução do sistema linear A * X = B
-    X = np.linalg.solve(A, B)
+    try:
+        X = np.linalg.solve(A, B)
+        for (apoio, atributo), valor in zip(mapa_incognitas, X):
+            setattr(apoio, atributo, float(valor))
+        return dict(zip(mapa_incognitas, X))
+    except np.linalg.LinAlgError:
+        raise ValueError("Estrutura geometricamente instável (hipostática): embora existam 3 reações, os apoios não impedem todos os movimentos no plano (ex: falta restrição horizontal ou apoios na mesma posição).")
 
-    #Retorna um dicionário com os nomes das reações e seus valores
-    return dict(zip(nomes_reacoes, X))
-
-def calcular_esforcos_internos (viga, reacoes, num_pontos = 1000):
+def calcular_esforcos_internos (viga, num_pontos = 1000):
     '''
     Calcula os esforços internos da Viga (Cortante V, Momento M) e retorna os 
     arrays V, M e as coordenadas.
@@ -94,17 +101,12 @@ def calcular_esforcos_internos (viga, reacoes, num_pontos = 1000):
         #Contribuição dos apoios (reações)
         for apoio in viga.apoios:
 
-            #Chaves de busca no dicionário de reações
-            nome_vy =  f"Vy ({apoio.posicao}m)"
-            nome_m = f"M ({apoio.posicao}m)"
-
-            if nome_vy in reacoes:
-                if x >= apoio.posicao:
-                    V += reacoes[nome_vy]
-                    M += reacoes[nome_vy] * (x - apoio.posicao)
-            if nome_m in reacoes:
-                if x >= apoio.posicao:
-                    M += reacoes[nome_m]
+            if x >= apoio.posicao:
+                V += apoio.ry
+                M += apoio.ry * (x - apoio.posicao)
+            
+            if x >= apoio.posicao:
+                M -= apoio.mz
 
         #Contribuição das cargas pontuais
         for carga in viga.cargas_pontuais:
@@ -113,9 +115,9 @@ def calcular_esforcos_internos (viga, reacoes, num_pontos = 1000):
                 M += carga.fy * (x - carga.posicao)
 
         #Contribuição dos momentos concentrados
-        for momento in viga.momentos_concentrados:
+        for m in viga.momentos_concentrados:
             if x >= momento.posicao:
-                M += momento.valor
+                M -= momento.valor
 
         #Contribuição das cargas distribuídas
         for carga in viga.cargas_distribuidas:

@@ -11,28 +11,33 @@ def main():
     print("Iniciando o cálculo das reações de apoio...")
 
     #Criar da viga de teste
-    minha_viga = Viga(comprimento = 5.0) 
+    minha_viga = Viga(comprimento = 4.0) 
 
     #Criar e Adicionar apoios
-    apoio_a = Apoio(tipo='movel', posicao=0.0)
-    apoio_b = Apoio(tipo='fixo', posicao=5.0)
+    apoio_a = Apoio(tipo='engaste', posicao = 0.0)
+    
 
     minha_viga.adicionar_apoio(apoio_a)
-    minha_viga.adicionar_apoio(apoio_b)
+    
 
     #Criar e adicionar as cargas
-    carga_centro = CargaPontual(fx=0.0,fy=-10,posicao=2.5)
-    minha_viga.adicionar_carga_pontual(carga_centro)
+    carga_extremidade = CargaPontual(fx=0.0,fy=-10,posicao= 4)
+    minha_viga.adicionar_carga_pontual(carga_extremidade)
 
     #Adicionar o Solver
     try:
         reacoes = calcular_reacoes(minha_viga)
-        eixo_x, cortante, momento = calcular_esforcos_internos(minha_viga, reacoes, num_pontos = 200)
+        eixo_x, cortante, momento = calcular_esforcos_internos(minha_viga, num_pontos = 200)
 
         #Imprime as reações de apoio
         print("\nReações de Apoio encontradas:")
-        for nome, valor in reacoes.items():
-            print(f"\n {nome}: {valor:.2f} kN")
+        for apoio in minha_viga.apoios:
+            print(f"Apoio ({apoio.tipo} em {apoio.posicao}m):")
+            if apoio.tipo in ['fixo', 'engaste']:
+                print(f"  Rx = {apoio.rx:.2f} kN")
+            print(f"  Ry = {apoio.ry:.2f} kN")
+            if apoio.tipo == 'engaste':
+                print(f"  Mz = {apoio.mz:.2f} kNm")
 
         #Chama o módulo diagramas e plota o gráfico
         print("\nGerando gráficos de Cortante e Fletor...")

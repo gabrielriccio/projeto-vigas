@@ -13,6 +13,9 @@ class Apoio:
         """
         self.tipo = tipo
         self.posicao = posicao
+        self.rx = 0.0
+        self.ry = 0.0
+        self.mz = 0.0
 
 class CargaPontual:
     def __init__(self, fx: float, fy: float, posicao: float):
