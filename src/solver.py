@@ -84,16 +84,40 @@ def calcular_esforcos_internos (viga, num_pontos = 1000):
     arrays V, M e as coordenadas.
     '''
 
-    #Cria "régua" com 1000 pontos de corte.
-    eixo_x = np.linspace(0, viga.comprimento, num_pontos)
+    pontos = list(np.linspace(0, viga.comprimento, num_pontos))
+
+    criticos = [] #Lista com pontos de criticos de mudança de carregamento
+    
+    for apoio in viga.apoios:
+        criticos.append(apoio.posicao)
+        
+    for carga in viga.cargas_pontuais:
+        criticos.append(carga.posicao)
+            
+    for m in viga.momentos_concentrados:
+        criticos.append(m.posicao)
+        
+    for carga_dist in viga.cargas_distribuidas:
+        criticos.append(carga_dist.x_inicio)
+        criticos.append(carga_dist.x_fim)
+
+    for xc in criticos:
+        if xc - 1e-6 >= 0:
+            pontos.append(xc - 1e-6)
+        pontos.append(xc)
+        if xc + 1e-6 <= viga.comprimento:
+            pontos.append(xc + 1e-6)
+
+
+    #Cria "régua" com n pontos de corte.
+    eixo_x = np.unique(pontos)
 
     #Cria arrays preenchidos com zeros e de tamanho = num_pontos
-    cortante = np.zeros(num_pontos)
-    momento = np.zeros(num_pontos)
+    cortante = np.zeros(len(eixo_x))
+    momento = np.zeros(len(eixo_x))
 
     #Laços de repetição para calcular os esforços internos
     for i, x in enumerate(eixo_x):
-        x = eixo_x[i]
 
         V = 0
         M = 0 
@@ -116,8 +140,8 @@ def calcular_esforcos_internos (viga, num_pontos = 1000):
 
         #Contribuição dos momentos concentrados
         for m in viga.momentos_concentrados:
-            if x >= momento.posicao:
-                M -= momento.valor
+            if x >= m.posicao:
+                M -= m.valor
 
         #Contribuição das cargas distribuídas
         for carga in viga.cargas_distribuidas:

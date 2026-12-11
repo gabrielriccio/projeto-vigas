@@ -14,15 +14,18 @@ def main():
     minha_viga = Viga(comprimento = 4.0) 
 
     #Criar e Adicionar apoios
-    apoio_a = Apoio(tipo='engaste', posicao = 0.0)
+    apoio_a = Apoio(tipo='fixo', posicao = 0.0)
+    apoio_b = Apoio(tipo='movel', posicao = 4.0)
+    
     
 
     minha_viga.adicionar_apoio(apoio_a)
+    minha_viga.adicionar_apoio(apoio_b)
     
 
     #Criar e adicionar as cargas
-    carga_extremidade = CargaPontual(fx=0.0,fy=-10,posicao= 4)
-    minha_viga.adicionar_carga_pontual(carga_extremidade)
+    carga = MomentoConcentrado(20, 2)
+    minha_viga.adicionar_momentos(carga)
 
     #Adicionar o Solver
     try:
